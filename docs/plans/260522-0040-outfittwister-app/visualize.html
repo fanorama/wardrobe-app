@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OutfitTwister — Implementation Plan</title>
+    <link rel="stylesheet" href="./visualize-assets/visualize-theme.css" />
+  </head>
+  <body>
+    <main class="viz-shell">
+      <header class="viz-hero">
+        <p class="viz-kicker">Plan Visualization</p>
+        <h1 class="viz-title">OutfitTwister</h1>
+        <p class="viz-summary">
+          Personal OOTD visualizer — digital wardrobe + outfit builder + AI-generated stylized fashion illustration.
+          Upload your clothes, pick one per category, get an AI-generated look.
+        </p>
+        <ul class="viz-meta">
+          <li class="viz-pill">Created: 2026-05-22</li>
+          <li class="viz-pill">Stack: React + Vite + Tailwind + Supabase</li>
+          <li class="viz-pill">AI: Groq Vision + FLUX.1-schnell (HuggingFace)</li>
+          <li class="viz-pill">Budget: $0/month (free tiers)</li>
+          <li class="viz-pill">6 Phases</li>
+        </ul>
+      </header>
+
+      <section class="viz-grid">
+
+        <!-- App Architecture Flow -->
+        <article class="viz-panel">
+          <h2>App Architecture & AI Flow</h2>
+          <div class="mermaid">
+flowchart TD
+    subgraph Upload["📤 Upload Flow"]
+        U1[User selects photo] --> U2[Client-side compression\n≤ 1MB]
+        U2 --> U3[Upload to Supabase Storage\nwardrobe/{uuid}/{id}.jpg]
+        U3 --> U4[Insert wardrobe_items row\nai_description = null]
+        U4 --> U5[🔄 Background: Groq Vision\nLlama 3.2 Vision]
+        U5 --> U6[Cache ai_description in DB]
+    end
+
+    subgraph Builder["👗 Outfit Builder"]
+        B1[Select Top] & B2[Select Bottom] & B3[Select Bag] --> B4{All 3 selected\n+ all described?}
+        B4 -->|No| B5[Generate disabled]
+        B4 -->|Yes| B6[Generate enabled ✓]
+    end
+
+    subgraph Generate["🎨 AI Generation"]
+        G1[Fetch ai_descriptions\nfrom Zustand store] --> G2[Build prompt:\n'stylized fashion illustration\nof a person wearing...']
+        G2 --> G3[HuggingFace Inference API\nFLUX.1-schnell]
+        G3 --> G4[Display 512×768 illustration]
+        G4 --> G5[Download button]
+    end
+
+    subgraph Storage["🗄️ Supabase"]
+        S1[(wardrobe_items table)]
+        S2[(wardrobe bucket\nPublic Storage)]
+    end
+
+    U4 --> S1
+    U3 --> S2
+    B1 & B2 & B3 --> S1
+    B6 --> G1
+          </div>
+        </article>
+
+        <!-- Phase Timeline -->
+        <article class="viz-panel half">
+          <h2>Phase Timeline</h2>
+          <div class="viz-timeline">
+            <div class="viz-step">
+              <p class="viz-step-title">Phase 1 [S] — Project Setup</p>
+              <p class="viz-step-meta">Vite + React + Tailwind + Supabase init, UUID identity, routing, env config</p>
+            </div>
+            <div class="viz-step">
+              <p class="viz-step-title">Phase 2 [M] — Wardrobe Module</p>
+              <p class="viz-step-meta">Upload form, Supabase Storage + DB, collection grid per category, delete</p>
+            </div>
+            <div class="viz-step">
+              <p class="viz-step-title">Phase 3 [M] — Groq Vision</p>
+              <p class="viz-step-meta">Auto-describe on upload, cache ai_description, card loading state, polling</p>
+            </div>
+            <div class="viz-step">
+              <p class="viz-step-title">Phase 4 [M] — Outfit Builder</p>
+              <p class="viz-step-meta">Category slots, picker modal, thumbnail preview, generate validation</p>
+            </div>
+            <div class="viz-step">
+              <p class="viz-step-title">Phase 5 [M] — AI Generation</p>
+              <p class="viz-step-meta">Prompt builder, FLUX.1-schnell call, result page, download button</p>
+            </div>
+            <div class="viz-step">
+              <p class="viz-step-title">Phase 6 [S] — Polish</p>
+              <p class="viz-step-meta">Loading states, errors, empty states, mobile-responsive layout</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Risks -->
+        <article class="viz-panel half">
+          <h2>Risks & Mitigations</h2>
+          <div class="viz-callout warning" style="margin-bottom:10px">
+            <strong>HuggingFace rate limit</strong><br/>
+            Free tier can hit limits during testing.<br/>
+            <em>Mitigation:</em> Clear error + retry button. Replicate (~$0.003/img) as documented upgrade path.
+          </div>
+          <div class="viz-callout warning" style="margin-bottom:10px">
+            <strong>Groq Vision poor description</strong><br/>
+            Output quality depends on photo lighting/angle.<br/>
+            <em>Mitigation:</em> Prompt-engineer request for structured output (color, type, style, max 15 words).
+          </div>
+          <div class="viz-callout" style="margin-bottom:10px">
+            <strong>UUID lost on localStorage clear</strong><br/>
+            Personal tool — wardrobe tied to browser.<br/>
+            <em>Mitigation:</em> Onboarding banner explaining the limitation.
+          </div>
+          <div class="viz-callout">
+            <strong>Large photo uploads</strong><br/>
+            Raw phone photos can be 5–10MB.<br/>
+            <em>Mitigation:</em> Client-side compress to max 1MB using browser-image-compression.
+          </div>
+        </article>
+
+        <!-- Data Model -->
+        <article class="viz-panel">
+          <h2>Data Model</h2>
+          <div class="mermaid">
+erDiagram
+    WARDROBE_ITEMS {
+        uuid id PK
+        text user_uuid "localStorage UUID"
+        text category "top | bottom | bag"
+        text name "optional label"
+        text image_url "Supabase Storage URL"
+        text ai_description "cached Groq Vision output"
+        timestamptz created_at
+    }
+          </div>
+        </article>
+
+        <!-- Tech Stack -->
+        <article class="viz-panel half">
+          <h2>Tech Stack</h2>
+          <table class="viz-table">
+            <thead>
+              <tr><th>Layer</th><th>Technology</th><th>Cost</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Frontend</td><td>React + Vite + Tailwind CSS</td><td>Free</td></tr>
+              <tr><td>State</td><td>Zustand</td><td>Free</td></tr>
+              <tr><td>Storage + DB</td><td>Supabase (Storage + PostgreSQL)</td><td>Free tier</td></tr>
+              <tr><td>Vision AI</td><td>Groq API (Llama 3.2 Vision)</td><td>Free tier</td></tr>
+              <tr><td>Image Gen</td><td>HuggingFace FLUX.1-schnell</td><td>Free tier</td></tr>
+              <tr><td>Image Gen (upgrade)</td><td>Replicate FLUX.1</td><td>~$0.003/img</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <!-- Page Routes -->
+        <article class="viz-panel half">
+          <h2>Page Routes</h2>
+          <div class="mermaid">
+flowchart LR
+    Home["/\nHome"] --> Wardrobe["/wardrobe\nCollection Grid"]
+    Home --> Builder["/builder\nOutfit Builder"]
+    Wardrobe --> Upload["/upload\nUpload Form"]
+    Upload --> Wardrobe
+    Builder --> Result["/result\nAI Result"]
+    Result --> Builder
+          </div>
+        </article>
+
+        <!-- Verification -->
+        <article class="viz-panel">
+          <h2>Acceptance Criteria — End-to-End</h2>
+          <table class="viz-table">
+            <thead>
+              <tr><th>Step</th><th>Action</th><th>Expected Result</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>Open app for first time</td><td><code>outfittwister_uuid</code> created in localStorage</td></tr>
+              <tr><td>2</td><td>Upload a top photo</td><td>Item appears in Wardrobe → Tops grid</td></tr>
+              <tr><td>3</td><td>Wait ~10 seconds</td><td>Card "Analyzing…" spinner disappears, description cached in DB</td></tr>
+              <tr><td>4</td><td>Upload bottom + bag</td><td>Both appear in correct category sections</td></tr>
+              <tr><td>5</td><td>Open Outfit Builder</td><td>Three empty slots shown</td></tr>
+              <tr><td>6</td><td>Select items for all slots</td><td>Thumbnails fill all three slots, Generate button activates</td></tr>
+              <tr><td>7</td><td>Click Generate</td><td>Loading spinner, then stylized fashion illustration appears</td></tr>
+              <tr><td>8</td><td>Click Download</td><td>Image saved to disk as outfit.png</td></tr>
+              <tr><td>9</td><td><code>npm run build</code></td><td>Exits 0, dist/ folder created</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+      </section>
+    </main>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+    </script>
+  </body>
+</html>
