@@ -75,7 +75,7 @@ Build a full React web app with:
 ## Progress
 
 - [ ] Plan approved for execution.
-- [ ] Phase 1: Project Setup — pending.
+- [-] Phase 1: Project Setup — in progress.
 - [ ] Phase 2: Wardrobe Module — pending.
 - [ ] Phase 3: Groq Vision Integration — pending.
 - [ ] Phase 4: Outfit Builder — pending.
@@ -85,7 +85,7 @@ Build a full React web app with:
 
 ## Phases
 
-- [ ] **Phase 1 [S]: Project Setup** — Vite + React + Tailwind + Supabase init, routing, UUID identity, env config
+- [-] **Phase 1 [S]: Project Setup** — Vite + React + Tailwind + Supabase init, routing, UUID identity, env config
 - [ ] **Phase 2 [M]: Wardrobe Module** — Supabase schema, upload form, storage, collection grid, delete
 - [ ] **Phase 3 [M]: Groq Vision Integration** — Auto-describe on upload, cache ai_description, card loading state
 - [ ] **Phase 4 [M]: Outfit Builder** — Category selection UI, 3-thumbnail preview, validation, generate trigger
@@ -146,7 +146,19 @@ Manual acceptance:
 
 ## Surprises & Discoveries
 
-None yet.
+- 2026-05-22 01:33 WIB — `npm create vite@latest .` could not scaffold into the existing docs-only project root non-interactively, so the Vite React TypeScript scaffold was created manually at the plan's root-level file targets.
+- 2026-05-22 01:41 WIB — Current Tailwind installs v4, which requires `@tailwindcss/postcss` instead of using `tailwindcss` directly as the PostCSS plugin.
+
+## Execution Progress
+
+- 2026-05-22 01:27 WIB — Started Phase 1: Project Setup. Verified local preconditions: Node v26.1.0 and npm 11.13.0.
+- 2026-05-22 01:39 WIB — Created root-level Vite/React/TypeScript scaffold, Tailwind/PostCSS config, env files, Supabase client, Zustand UUID store, and stub route pages.
+- 2026-05-22 01:42 WIB — Installed npm dependencies. `npm install` completed with 187 audited packages and 0 vulnerabilities.
+- 2026-05-22 01:43 WIB — Verification passed: `npm run lint` exited 0.
+- 2026-05-22 01:43 WIB — Verification passed: `npm run build` exited 0 and produced `dist/index.html` plus bundled JS/CSS assets. Success line: `✓ built in 1.18s`.
+- 2026-05-22 01:45 WIB — Verification passed: `npm run dev -- --host 127.0.0.1` started Vite on `http://127.0.0.1:5173/`; `/`, `/wardrobe`, `/upload`, `/builder`, and `/result` returned the app shell.
+- 2026-05-22 01:47 WIB — Verification passed: `.env.local` exists locally and `git check-ignore .env.local` confirms it is ignored.
+- 2026-05-22 01:46 WIB — Remaining manual Phase 1 checks: inspect browser localStorage for `outfittwister_uuid`; create Supabase `wardrobe_items` table; create public `wardrobe` storage bucket and policies.
 
 ## Decision Log
 
