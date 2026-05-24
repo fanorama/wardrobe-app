@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CategoryGrid from '../components/CategoryGrid'
-import {
-  deleteWardrobeItem,
-  fetchWardrobeItems,
-} from '../lib/wardrobe'
+import { deleteWardrobeItem, fetchWardrobeItems } from '../lib/wardrobe'
 import { useAppStore, type WardrobeItem } from '../store/useAppStore'
 
 export default function Wardrobe() {
@@ -42,6 +39,38 @@ export default function Wardrobe() {
       isMounted = false
     }
   }, [userUUID])
+
+  useEffect(() => {
+    const hasPendingDescription = items.some(
+      (item) => item.ai_description === null,
+    )
+
+    if (!hasPendingDescription) {
+      return
+    }
+
+    let isMounted = true
+    const interval = window.setInterval(() => {
+      fetchWardrobeItems(userUUID)
+        .then((nextItems) => {
+          if (isMounted) {
+            setItems(nextItems)
+          }
+        })
+        .catch((err: unknown) => {
+          if (isMounted) {
+            setError(
+              err instanceof Error ? err.message : 'Could not refresh wardrobe.',
+            )
+          }
+        })
+    }, 5000)
+
+    return () => {
+      isMounted = false
+      window.clearInterval(interval)
+    }
+  }, [items, userUUID])
 
   const itemsByCategory = useMemo(
     () => ({

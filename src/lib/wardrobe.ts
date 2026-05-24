@@ -3,18 +3,43 @@ import type { WardrobeItem } from '../store/useAppStore'
 import { supabase } from './supabase'
 
 type WardrobeCategory = WardrobeItem['category']
+type UploadedWardrobeItem = WardrobeItem & {
+  analysisImageUrl: string
+}
+
+function readAsDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+
+    reader.addEventListener('load', () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result)
+        return
+      }
+
+      reject(new Error('Could not read image for analysis.'))
+    })
+
+    reader.addEventListener('error', () => {
+      reject(reader.error ?? new Error('Could not read image for analysis.'))
+    })
+
+    reader.readAsDataURL(file)
+  })
+}
 
 export async function uploadWardrobeItem(
   userUUID: string,
   file: File,
   category: WardrobeCategory,
   name?: string,
-) {
+): Promise<UploadedWardrobeItem> {
   const compressed = await imageCompression(file, {
     maxSizeMB: 1,
     maxWidthOrHeight: 1024,
     fileType: 'image/jpeg',
   })
+  const analysisImageUrl = await readAsDataUrl(compressed)
 
   const path = `${userUUID}/${crypto.randomUUID()}.jpg`
   const { error: storageError } = await supabase.storage
@@ -44,7 +69,10 @@ export async function uploadWardrobeItem(
     throw dbError
   }
 
-  return data
+  return {
+    ...data,
+    analysisImageUrl,
+  }
 }
 
 export async function fetchWardrobeItems(userUUID: string) {
@@ -79,6 +107,20 @@ export async function deleteWardrobeItem(itemId: string, imageUrl: string) {
   const { error } = await supabase
     .from('wardrobe_items')
     .delete()
+    .eq('id', itemId)
+
+  if (error) {
+    throw error
+  }
+}
+
+export async function updateAiDescription(
+  itemId: string,
+  description: string,
+) {
+  const { error } = await supabase
+    .from('wardrobe_items')
+    .update({ ai_description: description })
     .eq('id', itemId)
 
   if (error) {
