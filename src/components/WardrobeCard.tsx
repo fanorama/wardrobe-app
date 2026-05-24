@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { WardrobeItem } from '../store/useAppStore'
 
 interface WardrobeCardProps {
@@ -6,14 +7,23 @@ interface WardrobeCardProps {
 }
 
 export default function WardrobeCard({ item, onDelete }: WardrobeCardProps) {
+  const [imageFailed, setImageFailed] = useState(false)
+
   return (
     <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="aspect-square bg-slate-100">
-        <img
-          src={item.image_url}
-          alt={item.name ?? `${item.category} wardrobe item`}
-          className="h-full w-full object-cover"
-        />
+        {imageFailed ? (
+          <div className="flex h-full items-center justify-center px-4 text-center text-sm text-slate-500">
+            Image unavailable
+          </div>
+        ) : (
+          <img
+            src={item.image_url}
+            alt={item.name ?? `${item.category} wardrobe item`}
+            onError={() => setImageFailed(true)}
+            className="h-full w-full object-cover"
+          />
+        )}
       </div>
       <div className="space-y-3 p-4">
         <div>
@@ -27,10 +37,10 @@ export default function WardrobeCard({ item, onDelete }: WardrobeCardProps) {
           ) : null}
         </div>
 
-        {!item.ai_description ? (
+        {item.ai_description === null ? (
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700" />
-            Description pending
+            Analyzing...
           </div>
         ) : null}
 

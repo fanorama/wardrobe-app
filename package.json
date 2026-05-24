@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@huggingface/inference": "latest",
-    "@supabase/supabase-js": "latest",
+    "@supabase/ssr": "^0.10.3",
+    "@supabase/supabase-js": "^2.106.1",
     "browser-image-compression": "latest",
     "groq-sdk": "latest",
     "react": "latest",

@@ -1,6 +1,7 @@
-import { type FormEvent, useState } from 'react'
+import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { uploadWardrobeItem } from '../lib/wardrobe'
+import { describeOutfitItem } from '../lib/groq'
+import { updateAiDescription, uploadWardrobeItem } from '../lib/wardrobe'
 import { useAppStore, type WardrobeItem } from '../store/useAppStore'
 
 export default function Upload() {
@@ -11,6 +12,35 @@ export default function Upload() {
   const [name, setName] = useState('')
   const [isUploading, setIsUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const previewUrlRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current)
+      }
+    }
+  }, [])
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = null
+    }
+
+    const nextFile = event.target.files?.[0] ?? null
+    setFile(nextFile)
+
+    if (!nextFile) {
+      setPreviewUrl(null)
+      return
+    }
+
+    const nextPreviewUrl = URL.createObjectURL(nextFile)
+    previewUrlRef.current = nextPreviewUrl
+    setPreviewUrl(nextPreviewUrl)
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -23,8 +53,12 @@ export default function Upload() {
     try {
       setIsUploading(true)
       setError(null)
-      await uploadWardrobeItem(userUUID, file, category, name)
+      const item = await uploadWardrobeItem(userUUID, file, category, name)
       navigate('/wardrobe')
+
+      describeOutfitItem(item.analysisImageUrl, item.category)
+        .then((description) => updateAiDescription(item.id, description))
+        .catch(console.error)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.')
     } finally {
@@ -47,10 +81,20 @@ export default function Upload() {
           <input
             type="file"
             accept="image/*"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            onChange={handleFileChange}
             className="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 file:mr-4 file:rounded-md file:border-0 file:bg-slate-950 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
           />
         </label>
+
+        {previewUrl ? (
+          <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+            <img
+              src={previewUrl}
+              alt="Selected wardrobe item preview"
+              className="aspect-square w-full object-cover"
+            />
+          </div>
+        ) : null}
 
         <label className="block space-y-2">
           <span className="text-sm font-medium text-slate-700">Category</span>

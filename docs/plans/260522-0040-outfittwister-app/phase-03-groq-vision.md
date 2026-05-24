@@ -31,7 +31,7 @@ After a wardrobe item is uploaded, automatically send the image to Groq Vision (
      const categoryLabel = { top: 'shirt/top/jacket', bottom: 'pants/skirt/shorts', bag: 'bag/purse/backpack' }[category]
 
      const response = await groq.chat.completions.create({
-       model: 'llama-3.2-11b-vision-preview',
+       model: 'meta-llama/llama-4-scout-17b-16e-instruct',
        messages: [
          {
            role: 'user',
